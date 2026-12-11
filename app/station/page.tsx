@@ -1,10 +1,29 @@
 'use client'
 
-import { useState, useEffect } from 'react'
-import { Calendar, CheckCircle, Sparkles, AlertCircle, User } from 'lucide-react'
+import { useState, useEffect, useCallback } from 'react'
+import { Calendar, CheckCircle, Sparkles, AlertCircle, User, Lock, LogOut } from 'lucide-react'
 import { formatThaiDateTime } from '@/utils/date'
 import RewardAnimation from '@/components/RewardAnimation'
 import StationCheckInForm from '@/components/StationCheckInForm'
+
+const STORAGE_KEY = 'station-admin-key'
+
+function readStoredKey(): string {
+  try {
+    return sessionStorage.getItem(STORAGE_KEY) || ''
+  } catch {
+    return ''
+  }
+}
+
+function storeKey(value: string | null) {
+  try {
+    if (value) sessionStorage.setItem(STORAGE_KEY, value)
+    else sessionStorage.removeItem(STORAGE_KEY)
+  } catch {
+    // ignore (private mode)
+  }
+}
 
 // 6 สีที่กำหนดไว้สำหรับที่รัดข้อมือ (ใช้ rgba สำหรับ opacity)
 const colorPalette = [
@@ -24,6 +43,12 @@ const getColorFromGroup = (group: number | null): { rgb: string; name: string } 
 }
 
 export default function StationPage() {
+  const [adminKey, setAdminKey] = useState('')
+  const [keyInput, setKeyInput] = useState('')
+  const [authed, setAuthed] = useState(false)
+  const [authError, setAuthError] = useState<string | null>(null)
+  const [checking, setChecking] = useState(false)
+
   const [checkedIn, setCheckedIn] = useState(false)
   const [employeeData, setEmployeeData] = useState({ staffid: '', name: '', reward: '', addon: '', checkinTime: '' })
   const [isLoaded, setIsLoaded] = useState(false)
@@ -58,6 +83,53 @@ export default function StationPage() {
     // ตรวจสอบอีกครั้งเมื่อ resize window
     window.addEventListener('resize', checkMobile)
     return () => window.removeEventListener('resize', checkMobile)
+  }, [])
+
+  const tryLogin = useCallback(async (key: string) => {
+    setChecking(true)
+    setAuthError(null)
+    try {
+      const res = await fetch('/api/checkin/station', {
+        headers: { 'x-api-key': key },
+        cache: 'no-store'
+      })
+      const data = await res.json().catch(() => ({}))
+      if (res.ok && data.success) {
+        setAdminKey(key)
+        setAuthed(true)
+        storeKey(key)
+      } else {
+        setAuthed(false)
+        setAdminKey('')
+        storeKey(null)
+        setAuthError(data.error || 'เกิดข้อผิดพลาด')
+      }
+    } catch {
+      setAuthed(false)
+      setAdminKey('')
+      storeKey(null)
+      setAuthError('เชื่อมต่อเซิร์ฟเวอร์ไม่ได้')
+    } finally {
+      setChecking(false)
+    }
+  }, [])
+
+  useEffect(() => {
+    const saved = readStoredKey()
+    if (saved) tryLogin(saved)
+  }, [tryLogin])
+
+  const handleLogout = useCallback(() => {
+    storeKey(null)
+    setAuthed(false)
+    setAdminKey('')
+    setKeyInput('')
+    setAuthError(null)
+    setCheckedIn(false)
+    setEmployeeData({ staffid: '', name: '', reward: '', addon: '', checkinTime: '' })
+    setSelectedColor(null)
+    setSelectedColorName(null)
+    setUserGroup(null)
   }, [])
 
   // ตั้งค่าสีจาก group
@@ -281,6 +353,52 @@ export default function StationPage() {
     )
   }
 
+  // แสดงหน้ากรอก API_KEY ถ้ายังไม่ยืนยันตัวตน
+  if (!authed) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-black via-gray-900 to-blue-950 flex items-center justify-center px-4">
+        <form
+          onSubmit={(e) => {
+            e.preventDefault()
+            if (keyInput.trim()) tryLogin(keyInput.trim())
+          }}
+          className="w-full max-w-sm bg-gray-900/80 border border-blue-500/30 rounded-2xl p-8 space-y-5 backdrop-blur-xl"
+        >
+          <div className="flex items-center gap-3">
+            <Lock className="w-6 h-6 text-blue-400" />
+            <div>
+              <h1 className="text-xl font-bold text-white leading-tight">ลงทะเบียนที่ Station</h1>
+              <p className="text-sm text-gray-400">สำหรับผู้ดูแลระบบเท่านั้น</p>
+            </div>
+          </div>
+          <input
+            type="password"
+            autoComplete="off"
+            value={keyInput}
+            onChange={(e) => setKeyInput(e.target.value)}
+            placeholder="รหัสผู้ดูแล (API_KEY)"
+            aria-label="รหัสผู้ดูแล (API_KEY)"
+            className="w-full rounded-lg bg-gray-800/70 border border-gray-700 px-3 py-2 text-white placeholder-gray-500 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+            autoFocus
+          />
+          {authError && (
+            <p className="text-sm text-red-400 flex items-start gap-2">
+              <AlertCircle className="w-4 h-4 mt-0.5 flex-shrink-0" />
+              {authError}
+            </p>
+          )}
+          <button
+            type="submit"
+            disabled={checking || !keyInput.trim()}
+            className="w-full rounded-lg bg-blue-600 hover:bg-blue-500 disabled:opacity-50 py-2.5 font-semibold text-white transition-colors"
+          >
+            {checking ? 'กำลังตรวจสอบ...' : 'เข้าสู่ระบบ'}
+          </button>
+        </form>
+      </div>
+    )
+  }
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-black via-gray-900 to-blue-950 relative overflow-hidden">
       {/* AI-themed animated background elements */}
@@ -295,6 +413,16 @@ export default function StationPage() {
       
       <main className="container mx-auto px-4 py-8 relative z-10">
         <div className="max-w-2xl mx-auto">
+          <div className="flex justify-end mb-2">
+            <button
+              onClick={handleLogout}
+              className="flex items-center gap-2 text-sm text-gray-400 hover:text-white transition-colors"
+            >
+              <LogOut className="w-4 h-4" />
+              ออกจากระบบ
+            </button>
+          </div>
+
           {/* Hero Section */}
           <div className="text-center mb-8">
             <div className="inline-flex items-center justify-center w-24 h-24 bg-gradient-to-br from-blue-500 via-blue-600 to-cyan-500 rounded-full mb-6 shadow-2xl shadow-blue-500/50 relative">
@@ -318,7 +446,7 @@ export default function StationPage() {
 
         {/* Check-in Form */}
         {!checkedIn && (
-          <StationCheckInForm onSubmit={handleCheckIn} />
+          <StationCheckInForm adminKey={adminKey} onUnauthorized={handleLogout} onSubmit={handleCheckIn} />
         )}
 
         {/* Success State */}

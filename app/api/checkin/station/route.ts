@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { query, executeTransaction } from '@/lib/db'
+import { checkAdmin } from '@/lib/adminAuth'
 import mysql from 'mysql2/promise'
 
 export const dynamic = 'force-dynamic'
@@ -9,7 +10,17 @@ interface CheckInRequest {
   name: string
 }
 
+// GET: ตรวจรหัสผู้ดูแล (API_KEY) ตอนเข้าหน้า /station
+export async function GET(request: NextRequest) {
+  const denied = checkAdmin(request)
+  if (denied) return denied
+  return NextResponse.json({ success: true })
+}
+
 export async function POST(request: NextRequest) {
+  const denied = checkAdmin(request)
+  if (denied) return denied
+
   try {
     const body: CheckInRequest = await request.json()
     const { staffid, name } = body

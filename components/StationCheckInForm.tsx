@@ -4,10 +4,12 @@ import { useState, useEffect } from 'react'
 import { User, Hash, LogIn, Sparkles, Loader2, AlertCircle, CheckCircle2 } from 'lucide-react'
 
 interface StationCheckInFormProps {
+  adminKey: string
+  onUnauthorized?: () => void
   onSubmit: (data: { staffid: string; name: string; group?: number; rewardid?: number | null; reward?: { name: string; addon?: string | null } | null }) => void
 }
 
-export default function StationCheckInForm({ onSubmit }: StationCheckInFormProps) {
+export default function StationCheckInForm({ adminKey, onUnauthorized, onSubmit }: StationCheckInFormProps) {
   const [formData, setFormData] = useState({
     staffid: '',
     name: ''
@@ -26,17 +28,27 @@ export default function StationCheckInForm({ onSubmit }: StationCheckInFormProps
   useEffect(() => {
     const searchStaff = async () => {
       if (formData.staffid.length >= 5 && /^\d+$/.test(formData.staffid)) {
+        if (!adminKey) return
         setIsSearching(true)
         try {
           // เช็คว่าเคยเช็คอินแล้วหรือไม่
           const checkInRes = await fetch('/api/checkin/station', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: {
+              'Content-Type': 'application/json',
+              'x-api-key': adminKey
+            },
             body: JSON.stringify({
               staffid: formData.staffid.trim(),
               name: '' // ส่ง name ว่างเพื่อเช็คสถานะเท่านั้น
             })
           })
+
+          if (checkInRes.status === 401) {
+            onUnauthorized?.()
+            setIsSearching(false)
+            return
+          }
           
           const checkInData = await checkInRes.json()
           
@@ -119,7 +131,7 @@ export default function StationCheckInForm({ onSubmit }: StationCheckInFormProps
 
     const timer = setTimeout(searchStaff, 300)
     return () => clearTimeout(timer)
-  }, [formData.staffid])
+  }, [formData.staffid, adminKey, onUnauthorized])
 
   const validate = () => {
     const newErrors = {
@@ -189,16 +201,23 @@ export default function StationCheckInForm({ onSubmit }: StationCheckInFormProps
     try {
       const response = await fetch('/api/checkin/station', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'x-api-key': adminKey
+        },
         body: JSON.stringify({
           staffid: formData.staffid.trim(),
           name: formData.name.trim()
         })
       })
 
-      const data = await response.json()
+      const data = await response.json().catch(() => ({}))
 
       if (!response.ok) {
+        if (response.status === 401) {
+          onUnauthorized?.()
+          return
+        }
         // แสดง error message ที่ชัดเจนตาม status code
         if (response.status === 409 && data.alreadyCheckedIn) {
           // เคยเช็คอินแล้ว - ส่งข้อมูลไปให้ parent component เพื่อแสดงผลลัพธ์
