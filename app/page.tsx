@@ -682,7 +682,7 @@ function HomeContent() {
                         }
                       </span>
                     </div>
-                    {/* แสดงสีที่รัดข้อมือด้านล่างถ้ายังไม่มีข้างบน */}
+                    {/* แสดงสีที่รัดข้อมือด้านล่างถ้ายังไม่มีข้างบน 
                     {selectedColorName && selectedColor && (
                       <div className="pt-3 border-t border-brass-400/25">
                         <div className="flex items-center justify-center gap-3 bg-cream-50 border border-brass-400/25 rounded-lg p-3">
@@ -701,7 +701,7 @@ function HomeContent() {
                           📌 กรุณารับกำไลข้อมือที่จุดลงทะเบียน <span className="font-bold text-ink">{selectedColorName}</span> ตามสีที่แสดงด้านบน
                         </p>
                       </div>
-                    )}
+                    )} */}
                   </div>
                 </div>
 

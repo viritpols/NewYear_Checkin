@@ -156,7 +156,7 @@ export async function POST(request: NextRequest) {
         `
         await connection.execute(insertCheckinSql, [
           staffid.trim(), 
-          name.trim()
+          user.staffname || name.trim() // ชื่อเต็มจาก DB (หน้าเว็บได้แค่ชื่อที่เซ็นเซอร์แล้ว)
         ])
         
         console.log(`[Station] Check-in completed for staff ${staffid.trim()}`)

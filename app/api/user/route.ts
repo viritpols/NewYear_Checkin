@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { query } from '@/lib/db'
+import { displayName } from '@/lib/displayName'
 
 // GET method to get remaining reward
 export async function GET(request: NextRequest) {
@@ -24,6 +25,8 @@ export async function GET(request: NextRequest) {
       SELECT 
         u.staffid,
         u.staffname,
+        u.staffnickname,
+        u.department,
         u.rewardid,
         r.name as reward_name,
         r.addon as reward_addon
@@ -41,7 +44,8 @@ export async function GET(request: NextRequest) {
           success: true,
           data: {
             staffid: userData.staffid,
-            staffname: userData.staffname,
+            // PDPA: ไม่ส่งชื่อเต็มออกไป
+            staffname: displayName(userData.staffname, userData.staffnickname, userData.department),
             rewardid: userData.rewardid,
             reward: userData.reward_name ? {
               name: userData.reward_name,

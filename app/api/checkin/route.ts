@@ -81,6 +81,9 @@ export async function POST(request: NextRequest) {
       )
     }
 
+    // บันทึกชื่อเต็มจาก DB เสมอ เพราะหน้าเว็บได้แค่ชื่อที่เซ็นเซอร์แล้ว
+    const fullName = userData.staffname || name.trim()
+
     // ตรวจสอบว่ามี checkinlog สำหรับ staffid นี้แล้วหรือยัง (ป้องกัน rewrite)
     try {
       const checkExistingSql = 'SELECT recordid FROM checkinlog WHERE staffid = ? LIMIT 1'
@@ -197,7 +200,7 @@ export async function POST(request: NextRequest) {
         `
         await connection.execute(insertCheckinSql, [
           staffid.trim(), 
-          name.trim()
+          fullName
         ])
         
         console.log(`Check-in completed for staff ${staffid.trim()} (no reward assigned yet)`)
@@ -252,7 +255,7 @@ export async function POST(request: NextRequest) {
             clientIp,
             userAgent.substring(0, 500),
             staffid.trim(),
-            name.trim(),
+            fullName,
             null, // employee_reward (ยังไม่มีรางวัล)
             userData?.group || null
           ])

@@ -379,7 +379,7 @@ export default function StationPage() {
                       }
                     </span>
                   </div>
-                  {/* แสดงสีที่รัดข้อมือด้านล่างถ้ายังไม่มีข้างบน */}
+                  {/* แสดงสีที่รัดข้อมือด้านล่างถ้ายังไม่มีข้างบน 
                   {selectedColorName && selectedColor && (
                     <div className="pt-3 border-t border-blue-500/20">
                       <div className="flex items-center justify-center gap-3 bg-gray-800/40 rounded-lg p-3">
@@ -398,7 +398,7 @@ export default function StationPage() {
                         📌 กรุณารับกำไลข้อมือที่จุดลงทะเบียน <span className="font-bold text-white">{selectedColorName}</span> ตามสีที่แสดงด้านบน
                       </p>
                     </div>
-                  )}
+                  )} */}
                 </div>
               </div>
 
