@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { query, executeTransaction } from '@/lib/db'
 import { cookies } from 'next/headers'
 import { checkRateLimit, checkSuspiciousPattern } from '@/utils/rateLimit'
+import { getCheckinModeState } from '@/lib/checkinMode'
 import mysql from 'mysql2/promise'
 import { checkAdmin } from '@/lib/adminAuth'
 
@@ -21,9 +22,21 @@ export async function POST(request: NextRequest) {
 
     console.log(staffid, name, reward, deviceFingerprint, clientIp)
 
-    // Rate limiting: ตรวจสอบ IP address (ป้องกัน public IP/DNS)
-    // เพิ่ม limit เป็น 20 requests/min สำหรับรองรับ concurrent users มากๆ
-    if (checkRateLimit(`ip_${clientIp}`, 20, 60 * 1000)) { // 20 requests per minute per IP
+    // ตรวจสอบโหมดควบคุมการรับเช็คอินปัจจุบัน (normal / peak / closed)
+    const modeState = getCheckinModeState()
+    if (modeState.mode === 'closed') {
+      return NextResponse.json(
+        {
+          error: 'ปิดรับการเช็คอินแล้ว กรุณาติดต่อเจ้าหน้าที่หน้างาน',
+          message: 'ขณะนี้ปิดรับการเช็คอินแล้ว กรุณาติดต่อเจ้าหน้าที่หน้างาน',
+          checkinClosed: true,
+        },
+        { status: 403 }
+      )
+    }
+
+    // Rate limiting: ตรวจสอบ IP address ตามโหมดปัจจุบัน (ปกติ 30 / ช่วงพีค 200 req/นาที)
+    if (checkRateLimit(`ip_${clientIp}`, modeState.ipLimitPerMin, 60 * 1000)) {
       return NextResponse.json(
         {
           error: 'คำขอนี้ถูกจำกัด',

@@ -5,6 +5,7 @@ import { Calendar, CheckCircle, Sparkles, AlertCircle, User, Lock, LogOut } from
 import { formatThaiDateTime } from '@/utils/date'
 import RewardAnimation from '@/components/RewardAnimation'
 import StationCheckInForm from '@/components/StationCheckInForm'
+import StationModePanel from '@/components/StationModePanel'
 
 const STORAGE_KEY = 'station-admin-key'
 
@@ -413,7 +414,8 @@ export default function StationPage() {
       
       <main className="container mx-auto px-4 py-8 relative z-10">
         <div className="max-w-2xl mx-auto">
-          <div className="flex justify-end mb-2">
+          <div className="flex items-center justify-end gap-3 mb-2">
+            <StationModePanel adminKey={adminKey} onUnauthorized={handleLogout} />
             <button
               onClick={handleLogout}
               className="flex items-center gap-2 text-sm text-gray-400 hover:text-white transition-colors"
